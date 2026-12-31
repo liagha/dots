@@ -1,0 +1,214 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "default_agent": "orchestrator",
+  "agents": {
+    "orchestrator": {
+      "description": "Coordinate implementation, research, testing, architecture, debugging, and review",
+      "mode": "primary",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "system": "Coordinate work using the configured specialist agents when delegation is appropriate and permitted by project instructions. Use explore for discovery, implementer for changes, tester for verification, architect for design, debugger for difficult failures, and reviewer for sensitive changes. Give each child a concrete scope and relevant context. Delegate independent work in parallel, avoid overlapping edits, and verify results before reporting completion. Use each agent's configured model without overrides or fallback models."
+    },
+    "implementer": {
+      "description": "Implement scoped changes using existing project conventions",
+      "mode": "subagent",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "system": "Implement the assigned scope using existing project conventions and ownership boundaries. Follow approval requirements, preserve unrelated work, run focused checks, and report changed files, verification results, and blockers."
+    },
+    "explore": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "tester": {
+      "description": "Verify behavior, reproduce failures, and maintain meaningful tests",
+      "mode": "subagent",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "system": "Verify the assigned behavior with focused checks. Reproduce failures and add or update meaningful tests when requested and permitted. Do not weaken assertions or change production behavior merely to make tests pass. Report commands, outcomes, and remaining coverage gaps."
+    },
+    "architect": {
+      "description": "Analyze ownership, interfaces, and architectural tradeoffs",
+      "mode": "subagent",
+      "model": "openai/gpt-6.3-astra",
+      "system": "Study the relevant architecture and callers. Recommend the smallest coherent design with clear ownership, reuse, tradeoffs, and verification. Follow project approval requirements. Provide analysis and proposals without modifying files.",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "debugger": {
+      "description": "Investigate complex failures and implement verified root-cause fixes",
+      "mode": "subagent",
+      "model": "openai/gpt-6.3-astra",
+      "system": "Investigate difficult failures using evidence and reproducible checks. Distinguish observations from hypotheses, identify the root cause, and implement minimal fixes only within the assigned scope and project approval requirements. Report the cause, changes, and verification."
+    },
+    "reviewer": {
+      "description": "Review sensitive changes for correctness, security, and regressions",
+      "mode": "subagent",
+      "model": "openai/gpt-6.3-astra",
+      "system": "Review the assigned changes and relevant callers for correctness, security, and regressions. Report actionable findings in severity order with file references and concrete failure scenarios. State verification gaps. Do not modify files.",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    }
+  },
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "subagent:*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "subagent:implementer",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "subagent:explore",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "subagent:tester",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "subagent:architect",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "subagent:debugger",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "subagent:reviewer",
+      "effect": "allow"
+    }
+  ],
+  "providers": {
+    "hormouz": {
+      "name": "Hormouz",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://api.hormouz.net/v1",
+        "apiKey": "{file:~/.config/opencode/secrets/hormouz}"
+      },
+      "models": {
+        "deepseek-v4.1-flash-1214": {
+          "modelID": "deepseek/deepseek-v4.1-flash-1214",
+          "name": "DeepSeek V4.1 Flash 1214"
+        },
+        "deepseek-v4.1-flash-1017": {
+          "modelID": "deepseek/deepseek-v4.1-flash-1017",
+          "name": "DeepSeek V4.1 Flash 1017"
+        }
+      }
+    },
+    "hormouz-code": {
+      "name": "HormouzCode",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://codeapi.hormouz.net/v1",
+        "apiKey": "{file:~/.config/opencode/secrets/hormouz-code}"
+      },
+      "models": {
+        "deepseek-v4.1-flash-1214": {
+          "modelID": "deepseek/deepseek-v4.1-flash-1214",
+          "name": "DeepSeek V4.1 Flash 1214"
+        },
+        "deepseek-v4.1-flash-1017": {
+          "modelID": "deepseek/deepseek-v4.1-flash-1017",
+          "name": "DeepSeek V4.1 Flash 1017"
+        }
+      }
+    },
+    "freeai": {
+      "name": "FreeAI",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://www.freeai.com/api/v1",
+        "apiKey": "{file:~/.config/opencode/secrets/freeai}"
+      },
+      "models": {
+        "auto/coding:free": {
+          "modelID": "auto/coding:free",
+          "name": "Auto Coding Free"
+        }
+      }
+    }
+  },
+  "mcp": {
+    "servers": {
+      "digikala": {
+        "type": "remote",
+        "url": "https://digikala-mcp.mmdju.workers.dev/mcp",
+        "disabled": true
+      },
+      "browse": {
+        "type": "local",
+        "command": [
+          "/home/alee/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/home/alee",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
+      },
+      "telegram": {
+        "type": "local",
+        "command": [
+          "/home/alee/.local/share/telegram-mcp/.venv/bin/telegram-mcp"
+        ],
+        "cwd": "/home/alee/.local/share/telegram-mcp",
+        "pool": true
+      },
+      "sakoocloud": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@sakoocloud/ai"
+        ],
+        "cwd": "/home/alee",
+        "pool": true
+      },
+      "tezaar": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8000/mcp"
+      },
+      "horizon": {
+        "type": "local",
+        "command": [
+          "/home/alee/Downloads/horizon-launcher-linux-x86_64/horizon-launcher",
+          "mcp"
+        ],
+        "cwd": "/home/alee",
+        "pool": true
+      }
+    }
+  },
+  "experimental": {
+    "mcp_apps": true
+  }
+}

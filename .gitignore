@@ -1,4 +1,9 @@
 zsh/.zcompdump
+zsh/.zcompdump*
+zsh/cache/
 zsh/history
 zsh_history
-nvim/lazy-lock.json
+.private/
+opencode/secrets/
+opencode/service.json
+opencode/auth.json

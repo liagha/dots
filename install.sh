@@ -122,6 +122,13 @@ if command -v fuzzel >/dev/null 2>&1; then
     install_item "$SCRIPT_DIR/fuzzel" "$XDG_CONFIG_HOME/fuzzel" "fuzzel config"
 fi
 
+if command -v opencode >/dev/null 2>&1; then
+    echo "[opencode]"
+    for file in opencode.json cli.json AGENTS.md; do
+        install_item "$SCRIPT_DIR/opencode/$file" "$XDG_CONFIG_HOME/opencode/$file" "opencode/$file"
+    done
+fi
+
 prune_backups 3
 echo "Done."
 echo "Overwritten files are under $BACKUP_DIR; run $0 --clean once you confirm everything works."

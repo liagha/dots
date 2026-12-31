@@ -1,4 +1,4 @@
-local function current_keys()
+local function mode_label()
     local keys = vim.fn.mode(1)
     if keys == "n" then return "" end
     local map = {
@@ -13,15 +13,21 @@ local function current_keys()
     return " " .. (map[keys] or keys:upper()) .. " "
 end
 
-function vim.opt.statusline:expand()
-    local parts = {}
-
-    table.insert(parts, " %f")
-    table.insert(parts, "%m")
-    table.insert(parts, "%=%#ModeMsg#")
-    table.insert(parts, current_keys())
-    table.insert(parts, "%* %y")
-    table.insert(parts, " %l:%c ")
-
-    return table.concat(parts)
+local function render()
+    return table.concat({
+        " %f",
+        "%m",
+        "%=%#ModeMsg#",
+        mode_label(),
+        "%* %y",
+        " %l:%c ",
+    })
 end
+
+function _G.NvimStatusline()
+    return render()
+end
+
+vim.o.statusline = "%!v:lua.NvimStatusline()"
+
+return { render = render }

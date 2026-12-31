@@ -92,11 +92,11 @@ local slots = {
 
 local function resolve(path)
     return {
-        file = path,
+        file = vim.fn.shellescape(path),
         stem = vim.fn.fnamemodify(path, ":t"),
-        name = vim.fn.fnamemodify(path, ":t:r"),
+        name = vim.fn.shellescape(vim.fn.fnamemodify(path, ":t:r")),
         ext  = vim.fn.fnamemodify(path, ":e"),
-        dir  = vim.fn.fnamemodify(path, ":h"),
+        dir  = vim.fn.shellescape(vim.fn.fnamemodify(path, ":h")),
     }
 end
 
@@ -107,8 +107,15 @@ local function substitute(template, vars)
 end
 
 local function setup_terminal(cmd)
-    vim.cmd("wa")
-    vim.cmd("botright split | terminal " .. cmd)
+    local saved, save_err = pcall(vim.cmd, "wa")
+    if not saved then
+        vim.notify("Could not save all buffers: " .. tostring(save_err), vim.log.levels.WARN)
+    end
+    local opened, open_err = pcall(vim.cmd, "botright split | terminal " .. cmd)
+    if not opened then
+        vim.notify("Could not run command: " .. tostring(open_err), vim.log.levels.ERROR)
+        return
+    end
     local buf = vim.api.nvim_get_current_buf()
     vim.bo[buf].buflisted = false
     vim.keymap.set("t", "<Esc><Esc>", function()
@@ -124,7 +131,7 @@ end
 
 local function prompt_run(template, vars)
     local default = template and substitute(template, vars) or ""
-    vim.ui.input({ prompt = "$ ", default = default }, function(input)
+    vim.ui.input({ prompt = "$ ", default = default, completion = "shellcmd" }, function(input)
         if not input or #input == 0 then return end
         setup_terminal(substitute(input, vars))
     end)
@@ -132,7 +139,10 @@ end
 
 local function oil_vars()
     local ok, oil = pcall(require, "oil")
-    if not ok then return nil end
+    if not ok then
+        vim.notify("oil.nvim is not available: " .. tostring(oil), vim.log.levels.ERROR)
+        return nil
+    end
     local entry = oil.get_cursor_entry()
     if not entry or entry.type ~= "file" then return nil end
     local path = oil.get_current_dir() .. entry.name
@@ -148,14 +158,14 @@ local function oil_keymaps(buf)
             local commands = lang and run_commands[lang]
             local template = commands and commands[action]
             prompt_run(template, vars)
-        end, { buffer = buf })
+        end, { buffer = buf, desc = "Selected file: " .. action })
     end
 
     vim.keymap.set("n", "<leader>x", function()
         local vars = oil_vars()
         if not vars then return end
         prompt_run(nil, vars)
-    end, { buffer = buf })
+    end, { buffer = buf, desc = "Selected file: custom command" })
 end
 
 vim.api.nvim_create_autocmd("FileType", {
@@ -182,21 +192,21 @@ vim.api.nvim_create_autocmd("FileType", {
             if template then
                 vim.keymap.set("n", "<leader>" .. key, function()
                     prompt_run(template, vars)
-                end, { buffer = buf })
+                end, { buffer = buf, desc = args.match .. ": " .. action })
             end
         end
 
         vim.keymap.set("n", "<leader>x", function()
             local v = resolve(vim.fn.expand("%:p"))
             prompt_run(nil, v)
-        end, { buffer = buf })
+        end, { buffer = buf, desc = args.match .. ": custom command" })
     end,
 })
 
 vim.api.nvim_create_autocmd("TextYankPost", {
     group    = group,
     callback = function()
-        vim.highlight.on_yank({ higroup = "Visual", timeout = 200 })
+        vim.hl.on_yank({ higroup = "Visual", timeout = 200 })
     end,
 })
 
@@ -207,24 +217,6 @@ vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
         vim.bo.filetype = "d"
     end,
 })
-
-local pairs_map = {
-    ["("] = { "(", ")" },
-    [")"] = { "(", ")" },
-    ["["] = { "[", "]" },
-    ["]"] = { "[", "]" },
-    ["{"] = { "{", "}" },
-    ["}"] = { "{", "}" },
-    ["'"] = { "'", "'" },
-    ["`"] = { "`", "`" },
-    ["<"] = { "<", ">" },
-    [">"] = { "<", ">" },
-}
-
-for char, pair in pairs(pairs_map) do
-    vim.keymap.set("x", char, string.format("c%s%s<Esc>P", pair[1], pair[2]),
-        { desc = "Surround with " .. pair[1] .. pair[2] })
-end
 
 vim.api.nvim_create_autocmd("VimEnter", {
     group    = group,

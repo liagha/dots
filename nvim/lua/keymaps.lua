@@ -2,7 +2,7 @@
 
 local map = vim.keymap.set
 
-map("n", "<Esc>", "<cmd>nohlsearch<CR>")
+map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
 
 map("n", "<C-h>", "<C-w>h", { desc = "Go to left window" })
 map("n", "<C-j>", "<C-w>j", { desc = "Go to lower window" })
@@ -17,8 +17,8 @@ map("n", "<C-Right>", "<cmd>vertical resize +2<CR>", { desc = "Increase window w
 map("v", "J", ":m '>+1<CR>gv=gv", { desc = "Move selection down" })
 map("v", "K", ":m '<-2<CR>gv=gv", { desc = "Move selection up" })
 
-map("n", "<C-d>", "<C-d>zz")
-map("n", "<C-u>", "<C-u>zz")
+map("n", "<C-d>", "<C-d>", { desc = "Scroll down half page" })
+map("n", "<C-u>", "<C-u>", { desc = "Scroll up half page" })
 map("n", "n", "nzzzv")
 map("n", "N", "Nzzzv")
 
@@ -30,12 +30,14 @@ map("n", "<leader>w", "<cmd>w<CR>", { desc = "Save file" })
 
 map("n", "gf", "<cmd>e <cfile><CR>", { desc = "Go to file under cursor" })
 map("n", "gF", "<cmd>tab e <cfile><CR>", { desc = "Go to file in new tab" })
-map("n", "<C-o>", "<C-o>", { desc = "Jump back" })
-map("n", "<C-i>", "<C-i>", { desc = "Jump forward" })
 
 map("n", "<leader>so", function()
-    vim.cmd("so")
-    vim.notify("Config reloaded", vim.log.levels.INFO)
+    local ok, err = pcall(vim.cmd.source)
+    if ok then
+        vim.notify("Config reloaded", vim.log.levels.INFO)
+    else
+        vim.notify("Config reload failed: " .. tostring(err), vim.log.levels.ERROR)
+    end
 end, { desc = "Source config" })
 
 map("n", "<leader>st", function()
@@ -59,3 +61,43 @@ map("n", "<leader>od", function()
 end, { desc = "Open directory" })
 
 map("n", "-", "<cmd>Oil<CR>", { desc = "Open parent directory" })
+
+local function file_target()
+    local cfile = vim.fn.expand("<cfile>")
+    if cfile ~= "" then
+        local path = vim.fn.fnamemodify(cfile, ":p")
+        if vim.uv.fs_stat(path) then return path end
+    end
+    local name = vim.api.nvim_buf_get_name(0)
+    if name ~= "" then
+        local path = vim.fn.fnamemodify(name, ":p")
+        if vim.uv.fs_stat(path) then return path end
+    end
+    vim.notify("No file under cursor", vim.log.levels.WARN)
+end
+
+local function copy_text(text)
+    vim.fn.setreg("+", text)
+    vim.notify("Copied: " .. text)
+end
+
+map("n", "<leader>oc", function()
+    local path = file_target()
+    if path then copy_text(path) end
+end, { desc = "Copy file path under cursor" })
+
+map("n", "<leader>on", function()
+    local path = file_target()
+    if path then copy_text(vim.fn.fnamemodify(path, ":t")) end
+end, { desc = "Copy filename under cursor" })
+
+map("n", "<leader>of", function()
+    local path = file_target()
+    if not path then return end
+    local ok, oil = pcall(require, "oil")
+    if not ok then
+        vim.notify("Oil is not available: " .. tostring(oil), vim.log.levels.ERROR)
+        return
+    end
+    oil.open(vim.fn.fnamemodify(path, ":h"))
+end, { desc = "Reveal file in Oil" })
